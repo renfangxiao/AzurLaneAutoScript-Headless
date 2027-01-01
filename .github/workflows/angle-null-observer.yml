@@ -1,0 +1,126 @@
+name: Build ANGLE NULL observer APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_cpu:
+        description: 'ANGLE target CPU (x64 or arm64)'
+        required: true
+        default: 'x64'
+        type: choice
+        options:
+          - x64
+          - arm64
+  push:
+    branches:
+      - build/angle-null-observer
+    paths:
+      - '.github/workflows/angle-null-observer.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-angle-null-observer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      TARGET_CPU: ${{ inputs.target_cpu || 'x64' }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configure build environment
+        run: |
+          set -euo pipefail
+          {
+            echo "ALAS_ANGLE_BACKEND=redroid"
+            echo "ALAS_ANGLE_WORKSPACE=$RUNNER_TEMP/alas-angle"
+            echo "ALAS_DEPOT_TOOLS_DIR=$RUNNER_TEMP/depot_tools"
+            echo "ALAS_ANGLE_TARGET_CPU=$TARGET_CPU"
+            echo "DEPOT_TOOLS_UPDATE=0"
+            echo "ANDROID_HOME="
+            echo "ANDROID_SDK_ROOT="
+          } >> "$GITHUB_ENV"
+
+      - name: Report runner resources
+        run: |
+          set -euo pipefail
+          nproc
+          free -h
+          df -h /
+          swapon --show || true
+
+      - name: Free disk space ANGLE does not use
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc \
+            /usr/share/swift /usr/local/share/powershell
+          sudo rm -rf /usr/local/lib/android
+          sudo apt-get clean
+          df -h /
+
+      - name: Install build prerequisites
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates curl git perl unzip zip python3 python3-pip \
+            pkg-config lsb-release
+          git config --global user.name "github-actions"
+          git config --global user.email "github-actions@users.noreply.github.com"
+          df -h /
+
+      - name: Bootstrap ANGLE at the pinned revision
+        run: |
+          set -euo pipefail
+          mkdir -p "${ALAS_ANGLE_WORKSPACE}"
+          ./scripts/wsl/bootstrap-angle.sh
+          du -sh "${ALAS_ANGLE_WORKSPACE}" "${ALAS_DEPOT_TOOLS_DIR}"
+
+      - name: Apply base NULL patches
+        run: bash ./scripts/wsl/apply-angle-patches.sh
+
+      - name: Apply G3 observer patches
+        run: bash ./scripts/wsl/apply-angle-g3-patches.sh
+
+      - name: Build ANGLE NULL observer APK
+        run: |
+          set -euo pipefail
+          bash ./scripts/wsl/build-angle-null-observer.sh 2>&1 | tee /tmp/angle-build.log
+
+      - name: Collect artifacts
+        if: success()
+        run: |
+          set -euo pipefail
+          apk="$(find "${ALAS_ANGLE_WORKSPACE}/angle/out-kvm" -type f -name AngleLibraries.apk | head -1)"
+          test -n "${apk}"
+          mkdir -p "${GITHUB_WORKSPACE}/artifacts"
+          cp "${apk}" "${GITHUB_WORKSPACE}/artifacts/AngleLibraries-${ALAS_ANGLE_TARGET_CPU}.apk"
+          ( cd "${GITHUB_WORKSPACE}/artifacts" && \
+            sha256sum "AngleLibraries-${ALAS_ANGLE_TARGET_CPU}.apk" \
+              > "SHA256SUMS-${ALAS_ANGLE_TARGET_CPU}.txt" )
+          cat "artifacts/SHA256SUMS-${ALAS_ANGLE_TARGET_CPU}.txt"
+          df -h /
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success()
+        with:
+          name: angle-null-observer-${{ env.ALAS_ANGLE_TARGET_CPU }}
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            artifacts/AngleLibraries-*.apk
+            artifacts/SHA256SUMS-*.txt
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: angle-build-log-${{ env.ALAS_ANGLE_TARGET_CPU }}
+          if-no-files-found: ignore
+          path: |
+            /tmp/angle-build.log
+            ${{ runner.temp }}/alas-angle/angle/out-kvm/**/args.gn
