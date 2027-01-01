@@ -4327,9 +4327,6 @@ int32_t ObserverFrameTick(uint64_t frameGeneration, int width, int height) {
   // families.  Ten snapshots per second are well inside the controller's
   // freshness gate while leaving consecutive endpoint reads generation-
   // coherent and bounding observer work on complex campaign maps.
-  if (frameGeneration != 1 && frameGeneration % 3 != 0) {
-    return 0;
-  }
   const uint64_t generation = gObserverGeneration.fetch_add(1) + 1;
   return ObserverMainThreadTick(generation, 1, 1, 1, width, height, gettid());
 #else

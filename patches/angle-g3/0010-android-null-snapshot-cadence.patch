@@ -16,7 +16,7 @@ index 8420a248c..3d71c879a 100644
      ++mSwapCount;
  #if defined(ANGLE_PLATFORM_ANDROID)
 -    if (mSwapCount <= 120 || mSwapCount % 300 == 0)
-+    if (mSwapCount == 1 || mSwapCount % 60 == 0)
++    if (mSwapCount == 1 || mSwapCount % 6 == 0)
      {
          alas::ObserverFrameTick(mSwapCount, mWidth, mHeight);
      }

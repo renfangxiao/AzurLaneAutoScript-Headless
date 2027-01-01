@@ -39,10 +39,10 @@ index 3d71c879a..fe3ab0812 100644
      paceSwap();
      ++mSwapCount;
  #if defined(ANGLE_PLATFORM_ANDROID)
--    if (mSwapCount == 1 || mSwapCount % 60 == 0)
+-    if (mSwapCount == 1 || mSwapCount % 6 == 0)
 +    const bool bootstrapSample =
 +        !mObserverReady && (mSwapCount == 1 || (mSwapCount <= 120 && mSwapCount % 3 == 0));
-+    if (bootstrapSample || mSwapCount % 60 == 0)
++    if (bootstrapSample || mSwapCount % 6 == 0)
      {
 -        alas::ObserverFrameTick(mSwapCount, mWidth, mHeight);
 +        const int32_t status = alas::ObserverFrameTick(mSwapCount, mWidth, mHeight);
