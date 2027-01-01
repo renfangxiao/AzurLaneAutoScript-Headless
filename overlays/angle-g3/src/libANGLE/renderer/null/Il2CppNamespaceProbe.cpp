@@ -4327,6 +4327,10 @@ int32_t ObserverFrameTick(uint64_t frameGeneration, int width, int height) {
   // families.  Ten snapshots per second are well inside the controller's
   // freshness gate while leaving consecutive endpoint reads generation-
   // coherent and bounding observer work on complex campaign maps.
+  // Every sampled swap publishes a typed snapshot. The SurfaceNULL
+  // cadence (`mSwapCount % 6`) already bounds observer work; the former
+  // `frameGeneration % 3` decimation made a 60 fps host publish only once
+  // every ~3 s, which is slower than the controller's freshness gates.
   const uint64_t generation = gObserverGeneration.fetch_add(1) + 1;
   return ObserverMainThreadTick(generation, 1, 1, 1, width, height, gettid());
 #else
