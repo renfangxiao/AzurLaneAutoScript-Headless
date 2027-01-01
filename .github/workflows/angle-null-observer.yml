@@ -85,8 +85,9 @@ jobs:
           set -euo pipefail
           "${ALAS_DEPOT_TOOLS_DIR}/ensure_bootstrap"
           test -f "${ALAS_DEPOT_TOOLS_DIR}/python3_bin_reldir.txt"
-          PATH="${ALAS_DEPOT_TOOLS_DIR}:${PATH}" gn --version
-          PATH="${ALAS_DEPOT_TOOLS_DIR}:${PATH}" ninja --version
+          test -x "${ALAS_ANGLE_WORKSPACE}/angle/buildtools/linux64/gn"
+          ( cd "${ALAS_ANGLE_WORKSPACE}/angle" && \
+            PATH="${ALAS_DEPOT_TOOLS_DIR}:${PATH}" gn --version )
 
       - name: Apply base NULL patches
         run: bash ./scripts/wsl/apply-angle-patches.sh
