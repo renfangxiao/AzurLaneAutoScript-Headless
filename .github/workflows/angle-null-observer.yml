@@ -80,6 +80,14 @@ jobs:
           ./scripts/wsl/bootstrap-angle.sh
           du -sh "${ALAS_ANGLE_WORKSPACE}" "${ALAS_DEPOT_TOOLS_DIR}"
 
+      - name: Initialize depot_tools bootstrap
+        run: |
+          set -euo pipefail
+          "${ALAS_DEPOT_TOOLS_DIR}/ensure_bootstrap"
+          test -f "${ALAS_DEPOT_TOOLS_DIR}/python3_bin_reldir.txt"
+          PATH="${ALAS_DEPOT_TOOLS_DIR}:${PATH}" gn --version
+          PATH="${ALAS_DEPOT_TOOLS_DIR}:${PATH}" ninja --version
+
       - name: Apply base NULL patches
         run: bash ./scripts/wsl/apply-angle-patches.sh
 
