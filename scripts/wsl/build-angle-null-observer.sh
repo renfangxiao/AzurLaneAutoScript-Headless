@@ -128,7 +128,7 @@ if ! grep -Fq 'kLoadedImageObjectCapacity = 16384' \
   echo "Complete long-session Image source collector is missing" >&2
   exit 1
 fi
-if ! grep -Fq 'kMaxObserverImages = 1408' \
+if ! grep -Fq 'kMaxObserverImages = 4096' \
     "${angle_dir}/src/libANGLE/renderer/null/Il2CppNamespaceProbe.h"; then
   echo "Complete campaign-map Image capacity is missing" >&2
   exit 1
